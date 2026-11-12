@@ -2,7 +2,7 @@
 
 整理日期：2026-11-12。
 
-這份文件可直接交給另一台 Windows 電腦上的 Codex 或其他程式開發 Agent，請它從零製作同等功能的錄影程式。不需要先手動安裝 Electron，也不需要有這台電腦的原始碼。若有原始碼，可以依文件末尾的方式接續開發。
+這份文件可直接交給另一台 Windows 電腦上的 Codex 或其他程式開發 Agent，請它從零製作同等功能的錄影程式。不需要先手動安裝 Electron，也不需要有這台電腦的原始碼。
 
 ## 使用者怎麼交代另一台 Agent
 
@@ -130,52 +130,3 @@ Electron 通常安裝在專案內，不需要使用者先做系統全域安裝�
 - 不把私人錄影、攝影機測試照片或影片混入給別人的發行包。
 
 完成回報請精簡說明：做了什麼、如何驗證、程式在哪裡開啟，以及哪些項目尚未驗證。
-
-## 六、如果同時帶走本專案原始碼
-
-需要帶走：`src/`、`test/`、`package.json`、`package-lock.json`、`README.md`、`啟動錄影程式.cmd` 與本說明。
-
-不需要帶走：`node_modules/`、`.cache/`。`test-output/` 包含本機錄影與攝影機測試資料，不應作為一般原始碼交接內容。
-
-在新電腦的專案根目錄安裝相容的 Node.js 後，可使用 PowerShell：
-
-```powershell
-npm.cmd ci
-npm.cmd start
-npm.cmd test
-npm.cmd run build
-```
-
-若 Electron 執行檔尚未下載完成，先依安裝訊息處理，或執行：
-
-```powershell
-node node_modules/electron/install.js
-```
-
-若建置工具的快取目錄受到權限限制，可將快取與暫存設在專案內可寫的位置。不要因此停用整台電腦的安全機制。
-
-本專案一般 build 輸出到 `dist/win-unpacked`。目前含預覽與頭像調整的獨立版本輸出在 `dist/preview-update/win-unpacked`，啟動指令檔優先選擇後者。若要重建該路徑：
-
-```powershell
-npm.cmd run build -- --config.directories.output=dist/preview-update
-```
-
-修改後確認實際啟動的是新建置檔，不要讓啟動指令檔繼續優先開啟舊檔案。
-
-現有專案的桌面測試指令：
-
-```powershell
-node_modules/.bin/electron.cmd test/desktop-smoke.cjs --camera-test --avatar-test
-node_modules/.bin/electron.cmd test/desktop-smoke.cjs --packaged-preview --camera-test --avatar-test
-node_modules/.bin/electron.cmd test/desktop-smoke.cjs --packaged-preview --real-camera
-```
-
-前兩項使用測試攝影機影像，第三項會開啟實際攝影機；桌面測試可能播放短暫測試音並將短片保存在本機。這些測試不是每一項人工驗收的替代品，尤其是人聲聽感、長時間穩定性與跨電腦相容性。
-
-## 七、本專案已有證據與限制
-
-依本次對話中的實作及已執行測試紀錄，已驗證短片錄製、MP4 編碼、暫停時間排除、圓形裁切、錄影前預覽、滑鼠拖曳、大小及構圖調整、輸出位置對應、最小化時的畫面更新、關閉預覽資源釋放，以及實體攝影機從預覽切換錄影。
-
-這些是原電腦的既有結果；編寫本說明時沒有重新進行整套錄影測試。其他電腦、長時間錄影、各種裝置及麥克風人聲聽感仍須在目標電腦上確認。頭像設定目前只保留至本次程式關閉。
-
-曾發生使用者仍開啟舊版，因而看不到新版預覽功能的情況。驗收時務必核對實際執行路徑，並清楚告知使用者：選擇來源後，還要按「預覽與調整」。
