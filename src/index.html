@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' blob:; script-src 'self'; style-src 'self'"><title>Screen Recorder · 即時 MP4 版</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><div><span class="eyebrow">SCREEN RECORDER · 本機錄影</span><h1>讓畫面，把事情說清楚。</h1><p>選擇畫面與聲音，開始您的第一段錄影。</p></div><span class="badge">MP4</span></header>
+<section class="workspace"><div class="preview"><div id="previewStage"><video id="preview" autoplay muted playsinline></video><button id="avatarDrag" hidden aria-label="拖曳頭像位置，也可用方向鍵移動" title="拖曳頭像到您想要的位置"></button><div id="placeholder">按「預覽與調整」，先確認攝影機畫面與頭像位置</div></div><div class="preview-bar"><span id="state">準備就緒</span><strong id="timer">00:00:00</strong></div></div>
+<aside><h2>錄影設定</h2><label for="type">錄製範圍</label><select id="type"><option value="screen">全螢幕</option><option value="window">指定視窗</option></select><div class="label-row"><label for="source">錄影來源</label><button id="refresh" class="text-button">重新整理</button></div><select id="source"><option value="">載入中…</option></select><img id="thumbnail" alt="錄影來源縮圖" hidden>
+<label class="toggle"><span>圓形攝影機頭像<small>可在預覽中拖曳位置</small></span><input id="camera" type="checkbox" checked></label>
+<label for="cameraDevice">攝影機裝置</label><select id="cameraDevice"><option value="">系統預設</option></select>
+<fieldset id="avatarSettings"><legend>頭像調整</legend>
+<label for="avatarSize">圓形大小 <output id="avatarSizeValue">22%</output></label><input id="avatarSize" type="range" min="12" max="45" step="1" value="22">
+<label for="avatarZoom">人像縮放 <output id="avatarZoomValue">1.0×</output></label><input id="avatarZoom" type="range" min="1" max="3" step="0.1" value="1">
+<label for="avatarPanX">人像左右</label><input id="avatarPanX" type="range" min="-100" max="100" value="0">
+<label for="avatarPanY">人像上下</label><input id="avatarPanY" type="range" min="-100" max="100" value="0">
+<p class="hint">放大後可微調人像構圖；在預覽中拖曳圓形，可移動整個頭像。</p><button id="avatarReset" type="button">重設頭像</button></fieldset>
+<label class="toggle"><span>電腦聲音<small>收錄整台電腦的播放聲音</small></span><input id="systemAudio" type="checkbox" checked></label>
+<label class="toggle"><span>麥克風<small>收錄您的解說</small></span><input id="mic" type="checkbox" checked></label>
+<label for="microphone">麥克風裝置</label><select id="microphone"><option value="">系統預設</option></select><label for="fps">畫面更新率</label><select id="fps"><option value="30">30 FPS · 一般教學</option><option value="60">60 FPS · 動態畫面</option></select>
+</aside></section>
+<section class="controls"><button id="previewToggle">預覽與調整</button><button id="start" class="primary">● 開始錄影</button><button id="pause" disabled>暫停</button><button id="stop" disabled>■ 停止並儲存</button><button id="reveal" hidden>開啟檔案位置</button></section>
+<p id="message" role="status" aria-live="polite">影片只存放在您的電腦。停止後可選擇 MP4 儲存位置。</p><footer>錄製全螢幕時，請將本程式最小化，避免畫面重複。暫停期間的畫面與聲音不會寫入影片。</footer>
+</main><script src="composition.js"></script><script src="renderer.js"></script></body></html>
