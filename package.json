@@ -1,13 +1,14 @@
 {
   "name": "screen-recorder",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "本機 Windows 螢幕錄影工具",
   "author": "Screen Recorder",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.js",
-    "build": "electron-builder --win dir"
+    "build": "electron-builder --win dir",
+    "build:installer": "electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": { "ffmpeg-static": "5.3.0" },
   "devDependencies": { "electron": "45.3.0", "electron-builder": "26.18.0" },
@@ -18,6 +19,21 @@
     "directories": { "output": "dist" },
     "files": ["src/**/*", "package.json"],
     "asarUnpack": ["node_modules/ffmpeg-static/ffmpeg.exe"],
-    "win": { "target": "dir", "signAndEditExecutable": false }
+    "win": {
+      "target": "dir",
+      "signAndEditExecutable": false,
+      "extraResources": [
+        { "from": "node_modules/ffmpeg-static/ffmpeg.exe.LICENSE", "to": "third-party/FFmpeg-LICENSE.txt" },
+        { "from": "node_modules/ffmpeg-static/ffmpeg.exe.README", "to": "third-party/FFmpeg-README.txt" }
+      ]
+    },
+    "nsis": {
+      "artifactName": "SOIL-Screen-Recorder-Setup-${version}-${arch}.${ext}",
+      "oneClick": true,
+      "perMachine": false,
+      "createStartMenuShortcut": true,
+      "createDesktopShortcut": false,
+      "shortcutName": "SOIL 教學錄影"
+    }
   }
 }

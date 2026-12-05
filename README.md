@@ -2,6 +2,10 @@
 
 Windows 本機螢幕錄影程式，即時 MP4 版。
 
+## Windows 安裝
+
+到 [GitHub Releases](https://github.com/chunyifish/screen-recorder/releases) 下載 `SOIL-Screen-Recorder-Setup-*-x64.exe`，雙擊安裝後，從開始功能表開啟「SOIL 教學錄影」。此版本適用於 x64 Windows，安裝檔已包含 Electron 和 FFmpeg，可離線安裝至目前使用者帳戶。
+
 ## 使用
 
 雙擊 `啟動錄影程式.cmd`，或執行本次更新的 `dist/realtime-mp4/win-unpacked/Screen Recorder.exe`。視窗標題為「Screen Recorder · 即時 MP4 版」。新版使用獨立資料夾，避免舊版開啟時占用檔案。
@@ -36,6 +40,7 @@ Windows 本機螢幕錄影程式，即時 MP4 版。
 ## 開發與驗證
 
 需要 Node.js；`npm ci`、`npm start`。`npm run build` 產生 Windows 資料夾版。若舊版檔案被占用，可使用 `npm run build -- --config.directories.output=dist/preview-update`。
+`npm run build:installer` 產生 Windows x64 離線安裝檔。Electron 與 Chromium 的授權文件位於安裝目錄，FFmpeg 的授權與建置說明位於 `resources/third-party`。
 `npm test` 驗證實際 MP4 編碼、奇數尺寸畫面、音軌與錯誤處理。
 `node_modules/.bin/electron.cmd test/desktop-smoke.cjs` 實際錄製螢幕／測試視窗、電腦聲音與麥克風，並檢查暫停長度與取消儲存復原；會播放短暫測試音，影片只寫入本機。
 測試結果與介面截圖位於 `test-output/`。完整硬體與長時間錄影驗證仍需實際試用。
@@ -46,4 +51,4 @@ Windows 本機螢幕錄影程式，即時 MP4 版。
 `--camera-test --duration-test` 錄製約 30 秒畫面、雙音源與測試頭像，檢查錄影時 MP4 已寫入資料，並量測停止到存好所需時間（自動化測試不含使用者操作儲存對話框的等待時間）。跨磁碟另存仍需要實際測試。
 
 本程式未做程式碼簽署。首次開啟可能顯示 Windows 信任提示。
-隨附 Electron 與 FFmpeg 等第三方元件；相關授權檔保留於發行資料夾。FFmpeg 來源：https://github.com/eugeneware/ffmpeg-static 。
+隨附的 FFmpeg 為 Gyan Windows x64 6.1.1 Essentials 版本。可查閱[原始碼](https://github.com/FFmpeg/FFmpeg/tree/e38092ef93)、[原始建置發行](https://github.com/GyanD/codexffmpeg/releases/tag/6.1.1)與 [ffmpeg-static 分發檔案](https://github.com/eugeneware/ffmpeg-static/releases/tag/b6.1.1)。
