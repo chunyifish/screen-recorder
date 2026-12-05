@@ -12,6 +12,7 @@
     <header>
       <img class="brand" src="soil-logo.png" alt="SOIL" width="637" height="232">
       <h1>教學錄影</h1>
+      <p id="shortcutHint" hidden></p>
     </header>
 
     <div class="workspace">
@@ -43,7 +44,18 @@
 
           <div class="toggles">
             <label class="toggle"><span>電腦聲音<small>收錄整台電腦的播放聲音</small></span><input id="systemAudio" type="checkbox" checked></label>
-            <label class="toggle"><span>麥克風</span><input id="mic" type="checkbox" checked></label>
+            <div class="toggle mic-row">
+              <label for="mic">麥克風</label>
+              <button id="micTestToggle" class="mic-test-button" type="button" aria-controls="micTestPanel" aria-expanded="false">測試麥克風</button>
+              <input id="mic" type="checkbox" checked>
+            </div>
+            <div id="micTestPanel" class="mic-test" hidden>
+              <p id="micTestDevice" role="status"></p>
+              <div id="micTestReading" hidden>
+                <meter id="micTestLevel" min="0" max="60" low="25" high="57" optimum="45" value="0" aria-label="麥克風音量"></meter>
+                <span id="micTestFeedback">聲音偏低或無聲</span>
+              </div>
+            </div>
             <label class="toggle"><span>攝影機頭像</span><input id="camera" type="checkbox" checked></label>
           </div>
         </div>

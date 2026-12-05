@@ -5,11 +5,18 @@ let active = false, busy = false, elapsed = 0, startedAt = 0, lastFile;
 let composition;
 let pendingBytes = 0;
 let previewing = false;
+let micTest;
 const avatar = { size: 22, zoom: 1, panX: 0, panY: 0, x: 1, y: 1 };
 function message(text) { $('message').textContent = text; }
+function remember(changes) {
+  void api.savePreferences(changes).catch(() => message('無法記住錄影設定，下次開啟時可能會使用先前的設定。'));
+}
 function setState(mode, text) {
   $('state').dataset.mode = mode;
   $('state').textContent = text;
+  if (['recording', 'paused', 'saving'].includes(mode)) {
+    api.updateTray(mode, updateTimer());
+  }
 }
 function controls() {
   for (const id of ['type', 'source', 'refresh', 'systemAudio', 'mic', 'microphone', 'fps', 'camera', 'cameraDevice']) $(id).disabled = active || busy;
@@ -22,6 +29,7 @@ function controls() {
   $('pause').hidden = $('stop').hidden = !active;
   $('avatarSettings').disabled = active || busy || !$('camera').checked;
   $('avatarDrag').hidden = !previewing || active || busy || !$('camera').checked;
+  $('micTestToggle').disabled = active || busy || !$('mic').checked;
 }
 function renderSources() {
   const previous = $('source').value;
@@ -59,7 +67,85 @@ async function microphones() {
       $('cameraDevice').add(new Option(device.label || `攝影機 ${$('cameraDevice').options.length}`, device.deviceId));
     }
     if ([...$('cameraDevice').options].some(option => option.value === previousCamera)) $('cameraDevice').value = previousCamera;
-  } catch { /* Device access is requested when recording starts. */ }
+  } catch { /* Device access is requested when testing the mic or starting a recording. */ }
+}
+function openMicrophone(deviceId = $('microphone').value) {
+  return navigator.mediaDevices.getUserMedia({ video: false, audio: {
+    deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: true, noiseSuppression: true
+  } });
+}
+function stopMicTest(status = '') {
+  const session = micTest;
+  micTest = undefined;
+  if (session) {
+    clearInterval(session.timer);
+    session.stream?.getTracks().forEach(track => track.stop());
+    session.context?.close().catch(() => {});
+  }
+  $('micTestReading').hidden = true;
+  $('micTestDevice').textContent = status;
+  $('micTestDevice').removeAttribute('title');
+  $('micTestPanel').hidden = !status;
+  $('micTestToggle').textContent = '測試麥克風';
+  $('micTestToggle').setAttribute('aria-expanded', String(Boolean(status)));
+}
+async function toggleMicTest() {
+  if (active || busy || !$('mic').checked) return;
+  if (micTest) { stopMicTest(); return; }
+  const session = {};
+  micTest = session;
+  const device = $('microphone').selectedOptions[0];
+  $('micTestPanel').hidden = false;
+  $('micTestDevice').textContent = '正在開啟麥克風…';
+  $('micTestToggle').textContent = '停止測試';
+  $('micTestToggle').setAttribute('aria-expanded', 'true');
+  try {
+    const stream = await openMicrophone(device?.value);
+    if (micTest !== session) { stream.getTracks().forEach(track => track.stop()); return; }
+    session.stream = stream;
+    const [track] = stream.getAudioTracks();
+    if (!track || track.readyState === 'ended') throw new Error('沒有可用的麥克風訊號');
+    track.onended = () => {
+      if (micTest === session) stopMicTest('麥克風已中斷，請重新選擇裝置。');
+    };
+    const context = new AudioContext();
+    session.context = context;
+    const analyser = context.createAnalyser();
+    // Inspect microphone samples without connecting them to the speakers.
+    context.createMediaStreamSource(stream).connect(analyser);
+    await context.resume();
+    if (micTest !== session) return;
+
+    const meter = $('micTestLevel');
+    const feedback = $('micTestFeedback');
+    const samples = new Float32Array(analyser.fftSize);
+    let peakLevel = 0;
+    function updateLevel() {
+      analyser.getFloatTimeDomainData(samples);
+      let peak = 0;
+      for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+      const level = Math.min(60, Math.max(0, 60 + 20 * Math.log10(peak)));
+      peakLevel = Math.max(level, peakLevel - 3);
+      meter.value = peakLevel;
+      const loud = peakLevel > meter.high;
+      meter.toggleAttribute('data-loud', loud);
+      const text = loud ? '聲音過大' : peakLevel >= meter.low ? '有收到聲音' : '聲音偏低或無聲';
+      if (feedback.textContent !== text) feedback.textContent = text;
+    }
+    updateLevel();
+    const name = track.label || device?.textContent || '系統預設麥克風';
+    $('micTestDevice').textContent = name;
+    $('micTestDevice').title = name;
+    $('micTestReading').hidden = false;
+    session.timer = setInterval(updateLevel, 80);
+    void microphones();
+  } catch (error) {
+    if (micTest !== session) return;
+    const status = error.name === 'NotAllowedError'
+      ? '無法存取麥克風，請檢查 Windows 的麥克風權限。'
+      : `無法測試麥克風：${error.message}`;
+    stopMicTest(status);
+  }
 }
 async function cleanup() {
   previewing = false;
@@ -159,7 +245,11 @@ $('avatarDrag').onpointermove = event => {
   avatar.y = Math.max(0, Math.min(1, ((event.clientY - bounds.top) / bounds.scale - drag.dy - edge) / (bounds.height - edge * 2)));
   updateAvatarHandle();
 };
-$('avatarDrag').onpointerup = $('avatarDrag').onpointercancel = $('avatarDrag').onlostpointercapture = () => { drag = undefined; };
+$('avatarDrag').onpointerup = $('avatarDrag').onpointercancel = $('avatarDrag').onlostpointercapture = () => {
+  if (!drag) return;
+  drag = undefined;
+  remember({ avatar });
+};
 $('avatarDrag').onkeydown = event => {
   if (!previewing || active || busy) return;
   const step = event.shiftKey ? 0.1 : 0.02;
@@ -169,22 +259,30 @@ $('avatarDrag').onkeydown = event => {
   avatar.x = Math.max(0, Math.min(1, avatar.x + deltas[event.key][0]));
   avatar.y = Math.max(0, Math.min(1, avatar.y + deltas[event.key][1])); updateAvatarHandle();
 };
-for (const id of ['avatarSize', 'avatarZoom', 'avatarPanX', 'avatarPanY']) $(id).oninput = updateAvatarSettings;
+$('avatarDrag').onkeyup = event => {
+  if (previewing && event.key.startsWith('Arrow')) remember({ avatar });
+};
+for (const id of ['avatarSize', 'avatarZoom', 'avatarPanX', 'avatarPanY']) {
+  $(id).oninput = updateAvatarSettings;
+  $(id).onchange = () => remember({ avatar });
+}
 $('avatarReset').onclick = () => {
   $('avatarSize').value = 22; $('avatarZoom').value = 1; $('avatarPanX').value = 0; $('avatarPanY').value = 0;
   avatar.x = 1; avatar.y = 1; updateAvatarSettings();
+  remember({ avatar });
 };
 new ResizeObserver(updateAvatarHandle).observe($('previewStage'));
 $('preview').onloadedmetadata = updateAvatarHandle;
 async function start() {
   if (active || busy) return;
+  stopMicTest();
   busy = true; controls(); $('reveal').hidden = true;
   let begun = false;
   try {
     await cleanup();
     const videoStream = await captureVideo($('systemAudio').checked);
     if ($('mic').checked) {
-      const mic = await navigator.mediaDevices.getUserMedia({ video: false, audio: { deviceId: $('microphone').value ? { exact: $('microphone').value } : undefined, echoCancellation: true, noiseSuppression: true } });
+      const mic = await openMicrophone();
       streams.push(mic); await microphones();
     }
     const output = new MediaStream(videoStream.getVideoTracks());
@@ -215,7 +313,8 @@ async function start() {
     recorder.start(1000); active = true; elapsed = 0; startedAt = performance.now();
     $('preview').srcObject = videoStream; $('placeholder').hidden = true;
     setState('recording', '● 錄影中'); $('pause').textContent = '暫停';
-    message('正在錄影並同步編碼 MP4。您可以最小化本程式；回到此視窗即可暫停或停止。');
+    message('最小化後，可在 Windows 通知區查看錄影狀態，或按右鍵暫停與停止。');
+    return true;
   } catch (error) {
     await cleanup();
     if (begun) await api.finish();
@@ -258,14 +357,81 @@ async function finish() {
 $('type').onchange = async () => { if (previewing) await closePreview(); renderSources(); };
 $('source').onchange = async () => { if (previewing) await closePreview(); updateThumbnail(); };
 $('refresh').onclick = async () => { if (previewing) await closePreview(); await refresh(); };
-for (const id of ['camera', 'cameraDevice', 'fps']) $(id).onchange = async () => { if (previewing) await closePreview(); controls(); };
+$('systemAudio').onchange = () => remember({ systemAudio: $('systemAudio').checked });
+$('mic').onchange = () => {
+  if (!$('mic').checked) stopMicTest();
+  remember({ mic: $('mic').checked });
+  controls();
+};
+$('microphone').onchange = () => stopMicTest();
+$('micTestToggle').onclick = toggleMicTest;
+window.addEventListener('beforeunload', () => stopMicTest());
+for (const id of ['camera', 'cameraDevice', 'fps']) $(id).onchange = async () => {
+  if (id === 'fps') remember({ fps: Number($('fps').value) });
+  if (previewing) await closePreview();
+  controls();
+};
 $('previewToggle').onclick = togglePreview;
 $('start').onclick = start;
 $('pause').onclick = pause;
 $('stop').onclick = stop;
 $('reveal').onclick = () => api.showFile(lastFile);
-setInterval(() => {
+api.onRecordingCommand(async command => {
+  if (busy) return;
+  if (command === 'start' && !active) {
+    if (!$('source').value) {
+      message('請先選擇錄影來源，再按開始錄影快捷鍵。');
+      await api.focusRecorder();
+    } else if (!(await start())) {
+      await api.focusRecorder();
+    }
+    return;
+  }
+  if (!active) return;
+  if (command === 'stop') stop();
+  else if ((command === 'pause' && recorder.state === 'recording') ||
+           (command === 'resume' && recorder.state === 'paused')) pause();
+});
+function updateTimer() {
   const seconds = Math.floor((elapsed + (startedAt ? performance.now() - startedAt : 0)) / 1000);
-  $('timer').textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(value => String(value).padStart(2, '0')).join(':');
+  const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(value => String(value).padStart(2, '0')).join(':');
+  $('timer').textContent = time;
+  return time;
+}
+setInterval(() => {
+  if (!startedAt) return;
+  const previous = $('timer').textContent;
+  const time = updateTimer();
+  if (time !== previous) api.updateTray('recording', time);
 }, 250);
-refresh(); microphones();
+async function initialize() {
+  busy = true;
+  controls();
+  try {
+    const saved = await api.getPreferences();
+    $('systemAudio').checked = saved.systemAudio;
+    $('mic').checked = saved.mic;
+    $('fps').value = saved.fps;
+    $('avatarSize').value = saved.avatar.size;
+    $('avatarZoom').value = saved.avatar.zoom;
+    $('avatarPanX').value = Math.round(saved.avatar.panX * 100);
+    $('avatarPanY').value = Math.round(saved.avatar.panY * 100);
+    avatar.x = saved.avatar.x;
+    avatar.y = saved.avatar.y;
+    updateAvatarSettings();
+  } catch { message('無法載入上次的錄影設定，已使用預設值。'); }
+  void refresh();
+  void microphones();
+  try {
+    const shortcuts = await api.getShortcuts();
+    $('shortcutHint').textContent = shortcuts.map(({ action, keys, registered }) => {
+      const label = action === 'start' ? '開始' : '停止';
+      if (!registered) return `${keys} 無法啟用`;
+      $(action).setAttribute('aria-keyshortcuts', keys.replace('Ctrl', 'Control'));
+      $(action).title = `${label}錄影（${keys}）`;
+      return `${label} ${keys}`;
+    }).join(' · ');
+    $('shortcutHint').hidden = false;
+  } catch { /* The recording controls work without shortcuts. */ }
+}
+void initialize();

@@ -1,18 +1,83 @@
-const { app, BrowserWindow, desktopCapturer, ipcMain, session, dialog, shell, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, desktopCapturer, ipcMain, session, dialog, shell, powerSaveBlocker, Tray, Menu, globalShortcut } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { createLiveEncoder, saveRecording } = require('./converter');
+const { readPreferences, writePreferences } = require('./preferences');
 let window, selection, recording, blocker;
 const ffmpeg = require('ffmpeg-static').replace('app.asar', 'app.asar.unpacked');
 
-function trusted(event) {
-  if (event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) throw new Error('無效來源');
+function isTrusted(event) {
+  return event.sender === window.webContents && event.senderFrame === window.webContents.mainFrame;
 }
-function handle(name, fn) { ipcMain.handle(name, (event, ...args) => { trusted(event); return fn(...args); }); }
+function handle(name, fn) {
+  ipcMain.handle(name, (event, ...args) => {
+    if (!isTrusted(event)) throw new Error('無效來源');
+    return fn(...args);
+  });
+}
 function releaseBlocker() { if (blocker !== undefined && powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker); blocker = undefined; }
 
+function showRecorder() {
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
+}
+function sendRecordingCommand(command) {
+  if (!window.isDestroyed()) window.webContents.send('recording-command', command);
+}
+function removeTray(current) {
+  current.tray?.destroy();
+  current.tray = undefined;
+}
+async function saveDialogDirectory(preferencesFile, fallback) {
+  try {
+    const directory = readPreferences(preferencesFile).saveDirectory;
+    if (directory && (await fs.stat(directory)).isDirectory()) return directory;
+  } catch { /* The remembered directory may have been moved or disconnected. */ }
+  return fallback;
+}
+function updateTray(current, mode, time) {
+  if (current.trayMode === 'saving') return;
+  if (mode === 'saving') {
+    current.trayMode = 'saving';
+    removeTray(current);
+    return;
+  }
+  if (!['recording', 'paused'].includes(mode) || typeof time !== 'string' || !/^\d{2,}:\d{2}:\d{2}$/.test(time)) return;
+
+  const paused = mode === 'paused';
+  const status = paused ? '已暫停' : '錄影中';
+  try {
+    if (current.trayMode !== mode) {
+      const icon = path.join(__dirname, paused ? 'tray-paused.png' : 'tray-recording.png');
+      if (current.tray) current.tray.setImage(icon);
+      else {
+        current.tray = new Tray(icon);
+        current.tray.on('click', showRecorder);
+      }
+      const send = command => {
+        if (recording === current && !current.finishing) sendRecordingCommand(command);
+      };
+      current.tray.setContextMenu(Menu.buildFromTemplate([
+        { label: status, enabled: false },
+        { type: 'separator' },
+        { label: paused ? '繼續錄影' : '暫停錄影', click: () => send(paused ? 'resume' : 'pause') },
+        { label: '停止並儲存', click: () => send('stop') },
+        { label: '開啟錄影視窗', click: showRecorder }
+      ]));
+      current.trayMode = mode;
+    }
+    current.tray.setToolTip(`SOIL 教學錄影 · ${status} ${time}`);
+  } catch (error) {
+    removeTray(current);
+    current.trayUnavailable = true;
+    console.error('無法更新錄影通知區圖示：', error);
+  }
+}
+
 app.whenReady().then(() => {
+  const preferencesFile = path.join(app.getPath('userData'), 'recording-preferences.json');
   window = new BrowserWindow({ width: 1100, height: 830, minWidth: 850, minHeight: 680,
     backgroundColor: '#f5f4ea', title: 'Screen Recorder · 即時 MP4 版', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
@@ -32,6 +97,25 @@ app.whenReady().then(() => {
     .filter(source => !source.name.includes('Screen Recorder'))
     .map(source => ({ id: source.id, name: source.name, thumbnail: source.thumbnail.toDataURL() })));
   handle('select', (id, audio) => { if (typeof id !== 'string') throw new Error('請選擇錄影來源'); selection = { id, audio: audio === true }; });
+  const shortcuts = Object.entries({ start: 'Ctrl+Alt+F7', stop: 'Ctrl+Alt+F8' }).map(([action, keys]) => {
+    let registered = false;
+    try { registered = globalShortcut.register(keys, () => sendRecordingCommand(action)); }
+    catch (error) { console.error(`無法註冊快捷鍵 ${keys}：`, error); }
+    return { action, keys, registered };
+  });
+  handle('get-shortcuts', () => shortcuts);
+  handle('focus-recorder', showRecorder);
+  handle('get-preferences', () => {
+    const { systemAudio, mic, fps, avatar } = readPreferences(preferencesFile);
+    return { systemAudio, mic, fps, avatar };
+  });
+  handle('save-preferences', changes => {
+    const allowed = {};
+    for (const key of ['systemAudio', 'mic', 'fps', 'avatar']) {
+      if (changes && Object.hasOwn(changes, key)) allowed[key] = changes[key];
+    }
+    writePreferences(preferencesFile, allowed);
+  });
   handle('begin', async () => {
     if (recording) throw new Error('已有錄影正在處理');
     const folder = path.join(app.getPath('videos'), 'Screen Recorder');
@@ -41,6 +125,10 @@ app.whenReady().then(() => {
     const encoded = input.replace(/\.webm$/, '.mp4');
     recording = { file, input, encoded, encoder: createLiveEncoder(ffmpeg, encoded), queue: Promise.resolve(), error: null };
     blocker = powerSaveBlocker.start('prevent-display-sleep');
+  });
+  ipcMain.on('tray-update', (event, mode, time) => {
+    if (!isTrusted(event) || !recording || recording.finishing || recording.trayUnavailable) return;
+    updateTray(recording, mode, time);
   });
   handle('chunk', async bytes => {
     const current = recording;
@@ -59,17 +147,22 @@ app.whenReady().then(() => {
     if (!current || current.finishing) throw new Error('沒有可儲存的錄影');
     current.finishing = true;
     try {
+      removeTray(current);
+      showRecorder();
       await current.queue.catch(() => {}); await current.file.close();
       const encodingError = await current.encoder.finish().then(() => null, error => error);
       releaseBlocker();
       if (current.error) throw current.error;
       if (encodingError) throw encodingError;
       current.ready = true;
-      const result = await dialog.showSaveDialog(window, { title: '儲存 MP4 錄影', defaultPath: path.join(path.dirname(current.input), `錄影-${new Date().toISOString().replace(/[:.]/g, '-')}.mp4`), filters: [{ name: 'MP4 影片', extensions: ['mp4'] }] });
+      const directory = await saveDialogDirectory(preferencesFile, path.dirname(current.input));
+      const result = await dialog.showSaveDialog(window, { title: '儲存 MP4 錄影', defaultPath: path.join(directory, `錄影-${new Date().toISOString().replace(/[:.]/g, '-')}.mp4`), filters: [{ name: 'MP4 影片', extensions: ['mp4'] }] });
       if (result.canceled) return { recovery: current.encoded, original: current.input };
       const output = /\.mp4$/i.test(result.filePath) ? result.filePath : `${result.filePath}.mp4`;
       await saveRecording(current.encoded, output);
       await fs.rm(current.input).catch(() => {});
+      try { writePreferences(preferencesFile, { saveDirectory: path.dirname(output) }); }
+      catch (error) { console.error('無法記住儲存資料夾：', error); }
       return { output };
     } catch (error) { return { error: error.message, recovery: current.ready ? current.encoded : current.input, original: current.input }; }
     finally { recording = undefined; releaseBlocker(); }
@@ -81,3 +174,4 @@ app.whenReady().then(() => {
   window.loadFile(path.join(__dirname, 'index.html'));
 });
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => globalShortcut.unregisterAll());
