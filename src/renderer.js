@@ -7,6 +7,10 @@ let pendingBytes = 0;
 let previewing = false;
 const avatar = { size: 22, zoom: 1, panX: 0, panY: 0, x: 1, y: 1 };
 function message(text) { $('message').textContent = text; }
+function setState(mode, text) {
+  $('state').dataset.mode = mode;
+  $('state').textContent = text;
+}
 function controls() {
   for (const id of ['type', 'source', 'refresh', 'systemAudio', 'mic', 'microphone', 'fps', 'camera', 'cameraDevice']) $(id).disabled = active || busy;
   $('start').disabled = active || busy || !$('source').value;
@@ -14,6 +18,8 @@ function controls() {
   $('stop').disabled = !active || busy;
   $('previewToggle').disabled = active || busy || !$('source').value;
   $('previewToggle').textContent = previewing ? '關閉預覽' : '預覽與調整';
+  $('previewToggle').hidden = $('start').hidden = active;
+  $('pause').hidden = $('stop').hidden = !active;
   $('avatarSettings').disabled = active || busy || !$('camera').checked;
   $('avatarDrag').hidden = !previewing || active || busy || !$('camera').checked;
 }
@@ -91,20 +97,19 @@ function captureEnded() {
   else if (previewing) closePreview();
 }
 async function closePreview() {
-  await cleanup(); $('state').textContent = '準備就緒'; controls();
+  await cleanup(); setState('ready', '準備就緒'); controls();
 }
 async function togglePreview() {
   if (active || busy) return;
   busy = true; controls();
   try {
-    if (previewing) { await cleanup(); $('state').textContent = '準備就緒'; message('預覽已關閉，頭像調整已保留。'); }
+    if (previewing) { await cleanup(); setState('ready', '準備就緒'); message('預覽已關閉，頭像調整已保留。'); }
     else {
       const videoStream = await captureVideo(false);
       $('preview').srcObject = videoStream; $('placeholder').hidden = true;
       await $('preview').play(); previewing = true;
-      $('state').textContent = '預覽中 · 尚未錄影';
-      message('拖曳預覽中的圓形可移動頭像；右側可調整大小、人像縮放與構圖。調整好後按「開始錄影」。');
-      if ($('camera').checked) $('avatarSettings').scrollIntoView({ block: 'nearest' });
+      setState('preview', '預覽中 · 尚未錄影');
+      message($('camera').checked ? '可拖曳頭像，或展開「頭像調整」微調構圖。' : '確認畫面後，按「開始錄影」。');
       updateAvatarHandle();
     }
   } catch (error) { await cleanup(); message(`無法預覽：${error.message}`); }
@@ -209,11 +214,12 @@ async function start() {
     await api.begin(); begun = true;
     recorder.start(1000); active = true; elapsed = 0; startedAt = performance.now();
     $('preview').srcObject = videoStream; $('placeholder').hidden = true;
-    $('state').textContent = '● 錄影中'; $('pause').textContent = '暫停';
+    setState('recording', '● 錄影中'); $('pause').textContent = '暫停';
     message('正在錄影並同步編碼 MP4。您可以最小化本程式；回到此視窗即可暫停或停止。');
   } catch (error) {
     await cleanup();
     if (begun) await api.finish();
+    setState('ready', '準備就緒');
     message(`無法開始錄影：${error.message}`);
   } finally { busy = false; controls(); }
 }
@@ -221,10 +227,10 @@ function pause() {
   if (!active || busy) return;
   if (recorder.state === 'recording') {
     recorder.pause(); elapsed += performance.now() - startedAt; startedAt = 0;
-    $('state').textContent = 'Ⅱ 已暫停'; $('pause').textContent = '繼續錄影';
+    setState('paused', 'Ⅱ 已暫停'); $('pause').textContent = '繼續錄影';
   } else if (recorder.state === 'paused') {
     recorder.resume(); startedAt = performance.now();
-    $('state').textContent = '● 錄影中'; $('pause').textContent = '暫停';
+    setState('recording', '● 錄影中'); $('pause').textContent = '暫停';
   }
 }
 function stop() {
@@ -237,7 +243,7 @@ function stop() {
 }
 async function finish() {
   active = false; busy = true; controls();
-  $('state').textContent = '正在儲存'; message('正在完成 MP4 收尾，接著可選擇儲存位置。');
+  setState('saving', '正在儲存'); message('正在完成 MP4 收尾，接著可選擇儲存位置。');
   await cleanup(); await writeQueue;
   try {
     const result = await api.finish();
@@ -247,7 +253,7 @@ async function finish() {
     else message(`已取消另存，完成的 MP4 保留於：${result.recovery}`);
     $('reveal').hidden = !lastFile;
   } catch (error) { message(`儲存失敗：${error.message}。請查看「影片 / Screen Recorder」內的原始 WebM。`); }
-  finally { busy = false; $('state').textContent = '準備就緒'; controls(); }
+  finally { busy = false; setState('ready', '準備就緒'); controls(); }
 }
 $('type').onchange = async () => { if (previewing) await closePreview(); renderSources(); };
 $('source').onchange = async () => { if (previewing) await closePreview(); updateThumbnail(); };

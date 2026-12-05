@@ -14,7 +14,7 @@ function releaseBlocker() { if (blocker !== undefined && powerSaveBlocker.isStar
 
 app.whenReady().then(() => {
   window = new BrowserWindow({ width: 1100, height: 830, minWidth: 850, minHeight: 680,
-    backgroundColor: '#101622', title: 'Screen Recorder · 即時 MP4 版', autoHideMenuBar: true,
+    backgroundColor: '#f5f4ea', title: 'Screen Recorder · 即時 MP4 版', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());

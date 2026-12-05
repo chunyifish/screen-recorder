@@ -29,7 +29,6 @@ window.createCameraComposition = async function (desktop, camera, fps, getSettin
     canvas.width = screenVideo.videoWidth; canvas.height = screenVideo.videoHeight;
     if (!canvas.width || !canvas.height || !cameraVideo.videoWidth) throw new Error('攝影機或畫面尚未就緒');
     const context = canvas.getContext('2d', { alpha: false });
-    const shortSide = Math.min(canvas.width, canvas.height);
     function draw() {
       context.drawImage(screenVideo, 0, 0, canvas.width, canvas.height);
       const { radius, x, y, crop, sx, sy } = window.cameraLayout(canvas.width, canvas.height, cameraVideo.videoWidth, cameraVideo.videoHeight, getSettings());
@@ -37,8 +36,6 @@ window.createCameraComposition = async function (desktop, camera, fps, getSettin
       context.beginPath(); context.arc(x, y, radius, 0, Math.PI * 2); context.clip();
       context.drawImage(cameraVideo, sx, sy, crop, crop, x - radius, y - radius, radius * 2, radius * 2);
       context.restore();
-      context.beginPath(); context.arc(x, y, radius, 0, Math.PI * 2);
-      context.strokeStyle = '#ffffff'; context.lineWidth = Math.max(2, shortSide * 0.004); context.stroke();
     }
     draw();
     stream = canvas.captureStream(0);
