@@ -1,5 +1,9 @@
 # Screen Recorder
 
+## 作者與使用說明
+
+程式作者為李俊儀。歡迎用於教學。商業使用請先[聯絡李俊儀洽談](https://github.com/chunyifish)。
+
 Windows 本機螢幕錄影程式，即時 MP4 版。
 
 ## Windows 安裝
