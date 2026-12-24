@@ -10,6 +10,10 @@ Windows 本機螢幕錄影程式，即時 MP4 版。
 
 到 [GitHub Releases](https://github.com/chunyifish/screen-recorder/releases) 下載 `SOIL-Screen-Recorder-Setup-*-x64.exe`，雙擊安裝後，從開始功能表開啟「SOIL 教學錄影」。此版本適用於 x64 Windows，安裝檔已包含 Electron 和 FFmpeg，可離線安裝至目前使用者帳戶。
 
+### 免安裝版（Portable ZIP）
+
+若不便執行安裝檔，可到 [GitHub Release v0.1.1](https://github.com/chunyifish/screen-recorder/releases/tag/v0.1.1) 下載 `SOIL-Screen-Recorder-Portable-0.1.1-x64.zip`（另有對應的 `.sha256` 校驗檔）。完整解壓縮至本機資料夾後，雙擊資料夾內的 `Screen Recorder.exe` 即可離線使用；請勿直接在壓縮檔內執行，也不可只複製單一 EXE。
+
 ## 使用
 
 雙擊 `啟動錄影程式.cmd`，或執行本次更新的 `dist/realtime-mp4/win-unpacked/Screen Recorder.exe`。視窗標題為「Screen Recorder · 即時 MP4 版」。新版使用獨立資料夾，避免舊版開啟時占用檔案。
