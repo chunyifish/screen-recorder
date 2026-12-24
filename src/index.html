@@ -8,16 +8,29 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
+  <main id="app" data-mode="ready">
     <header>
-      <img class="brand" src="soil-logo.png" alt="SOIL" width="637" height="232">
-      <h1>教學錄影</h1>
-      <p id="shortcutHint" hidden></p>
+      <div class="brand-lockup">
+        <img class="brand" src="soil-record-logo.svg" alt="SOIL Record" width="2203" height="560">
+        <span class="brand-divider" aria-hidden="true"></span>
+        <h1>教學錄影</h1>
+      </div>
+      <div id="shortcutHint" class="shortcut-pills" hidden></div>
     </header>
 
     <div class="workspace">
       <section class="preview" aria-labelledby="previewTitle">
-        <h2 id="previewTitle">錄影畫面</h2>
+        <div class="stage-header">
+          <h2 id="previewTitle">錄影畫面</h2>
+          <div class="stage-badges">
+            <span id="stageStatus" class="status-chip" data-mode="ready">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="stageStatusText">準備就緒</span>
+            </span>
+            <span id="stageFps" class="meta-chip">30 FPS</span>
+            <span id="stageRes" class="meta-chip" hidden></span>
+          </div>
+        </div>
         <div id="previewStage">
           <video id="preview" autoplay muted playsinline></video>
           <button id="avatarDrag" type="button" hidden aria-label="拖曳頭像位置，也可用方向鍵移動" title="拖曳頭像到您想要的位置"></button>
@@ -30,39 +43,67 @@
 
       <aside aria-labelledby="settingsTitle">
         <div class="essentials">
-          <h2 id="settingsTitle">錄影設定</h2>
+          <div class="settings-header">
+            <h2 id="settingsTitle">錄影設定</h2>
+            <span id="lockBadge" class="lock-chip" hidden>
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.8" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              錄影中鎖定
+            </span>
+          </div>
+
           <label for="type">錄製範圍</label>
-          <select id="type">
+          <div class="segmented" role="group" aria-label="錄製範圍">
+            <button type="button" class="seg-btn" data-type="screen" aria-pressed="true">全螢幕</button>
+            <button type="button" class="seg-btn" data-type="window" aria-pressed="false">指定視窗</button>
+          </div>
+          <select id="type" class="sr-select" tabindex="-1" aria-hidden="true">
             <option value="screen">全螢幕</option>
             <option value="window">指定視窗</option>
           </select>
+
           <div class="label-row">
             <label for="source">錄影來源</label>
-            <button id="refresh" type="button" class="text-button">重新整理</button>
+            <button id="refresh" type="button" class="text-button">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              重新整理
+            </button>
           </div>
           <select id="source"><option value="">載入中…</option></select>
 
           <div class="toggles">
-            <label class="toggle"><span>電腦聲音<small>收錄整台電腦的播放聲音</small></span><input id="systemAudio" type="checkbox" checked></label>
-            <div class="toggle mic-row">
-              <label for="mic">麥克風</label>
-              <button id="micTestToggle" class="mic-test-button" type="button" aria-controls="micTestPanel" aria-expanded="false">測試麥克風</button>
-              <input id="mic" type="checkbox" checked>
-            </div>
-            <div id="micTestPanel" class="mic-test" hidden>
-              <p id="micTestDevice" role="status"></p>
-              <div id="micTestReading" hidden>
-                <meter id="micTestLevel" min="0" max="60" low="25" high="57" optimum="45" value="0" aria-label="麥克風音量"></meter>
-                <span id="micTestFeedback">聲音偏低或無聲</span>
+            <label class="toggle">
+              <span class="toggle-text">電腦聲音<small>收錄整台電腦的播放聲音</small></span>
+              <input id="systemAudio" class="switch" type="checkbox" checked>
+            </label>
+            <div class="toggle-group">
+              <div class="toggle mic-row">
+                <label for="mic">麥克風</label>
+                <button id="micTestToggle" class="mic-test-button" type="button" aria-controls="micTestPanel" aria-expanded="false">測試麥克風</button>
+                <input id="mic" class="switch" type="checkbox" checked>
+              </div>
+              <div id="micTestPanel" class="mic-test" hidden>
+                <div class="mic-test-top">
+                  <p id="micTestDevice" role="status"></p>
+                  <span id="micTestFeedback" hidden>聲音偏低或無聲</span>
+                </div>
+                <div id="micTestReading" hidden>
+                  <meter id="micTestLevel" min="0" max="60" low="25" high="57" optimum="45" value="0" aria-label="麥克風音量"></meter>
+                </div>
               </div>
             </div>
-            <label class="toggle"><span>攝影機頭像</span><input id="camera" type="checkbox" checked></label>
+            <label class="toggle">
+              <span class="toggle-text">攝影機頭像</span>
+              <input id="camera" class="switch" type="checkbox" checked>
+            </label>
           </div>
         </div>
 
         <div class="advanced">
           <details>
-            <summary>裝置與更新率</summary>
+            <summary>
+              <span class="summary-title">裝置與更新率</span>
+              <span id="deviceSummary" class="summary-meta">30 FPS · 系統預設</span>
+            </summary>
             <div class="detail-content">
               <label for="microphone">麥克風裝置</label>
               <select id="microphone"><option value="">系統預設</option></select>
@@ -73,7 +114,10 @@
             </div>
           </details>
           <details>
-            <summary>頭像調整</summary>
+            <summary>
+              <span class="summary-title">頭像調整</span>
+              <span id="avatarSummary" class="summary-meta">大小 22% · 1.0×</span>
+            </summary>
             <fieldset id="avatarSettings" aria-label="頭像調整">
               <label for="avatarSize">圓形大小 <output id="avatarSizeValue">22%</output></label>
               <input id="avatarSize" type="range" min="12" max="45" step="1" value="22">
@@ -91,18 +135,28 @@
       </aside>
     </div>
 
-    <p id="message" role="status" aria-live="polite">錄製全螢幕時，可將程式最小化以免預覽畫面重複。影片會儲存為本機 MP4。</p>
+    <p id="message" role="status" aria-live="polite">確認畫面與音量後，按「開始錄影」。影片僅儲存於本機 MP4。</p>
+
     <footer class="controls">
       <div class="recording-status">
-        <span id="state" role="status" data-mode="ready">準備就緒</span>
+        <span id="statePill" class="status-chip status-chip-lg" data-mode="ready">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="state" role="status" data-mode="ready">準備就緒</span>
+        </span>
         <strong id="timer" aria-label="錄影時間">00:00:00</strong>
       </div>
       <div class="actions">
         <button id="reveal" type="button" hidden>開啟檔案位置</button>
         <button id="previewToggle" type="button">預覽與調整</button>
-        <button id="start" type="button" class="primary">開始錄影</button>
+        <button id="start" type="button" class="primary">
+          <span class="rec-cue" aria-hidden="true"></span>
+          <span>開始錄影</span>
+        </button>
         <button id="pause" type="button" hidden disabled>暫停</button>
-        <button id="stop" type="button" hidden disabled>停止並儲存</button>
+        <button id="stop" type="button" hidden disabled>
+          <span class="stop-cue" aria-hidden="true"></span>
+          <span>停止並儲存</span>
+        </button>
       </div>
     </footer>
   </main>

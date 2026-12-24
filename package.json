@@ -1,6 +1,6 @@
 {
   "name": "screen-recorder",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "本機 Windows 螢幕錄影工具",
   "author": "Screen Recorder",
   "main": "src/main.js",
@@ -21,7 +21,8 @@
     "asarUnpack": ["node_modules/ffmpeg-static/ffmpeg.exe"],
     "win": {
       "target": "dir",
-      "signAndEditExecutable": false,
+      "icon": "src/icon.ico",
+      "signExecutable": false,
       "extraResources": [
         { "from": "node_modules/ffmpeg-static/ffmpeg.exe.LICENSE", "to": "third-party/FFmpeg-LICENSE.txt" },
         { "from": "node_modules/ffmpeg-static/ffmpeg.exe.README", "to": "third-party/FFmpeg-README.txt" }
@@ -29,6 +30,8 @@
     },
     "nsis": {
       "artifactName": "SOIL-Screen-Recorder-Setup-${version}-${arch}.${ext}",
+      "installerIcon": "src/icon.ico",
+      "uninstallerIcon": "src/icon.ico",
       "oneClick": true,
       "perMachine": false,
       "createStartMenuShortcut": true,

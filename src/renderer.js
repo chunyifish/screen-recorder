@@ -12,14 +12,36 @@ function remember(changes) {
   void api.savePreferences(changes).catch(() => message('無法記住錄影設定，下次開啟時可能會使用先前的設定。'));
 }
 function setState(mode, text) {
+  const cleanText = text.replace(/^[●Ⅱ]\s*/, '');
+  $('app').dataset.mode = mode;
   $('state').dataset.mode = mode;
-  $('state').textContent = text;
+  $('statePill').dataset.mode = mode;
+  $('stageStatus').dataset.mode = mode;
+  $('state').textContent = cleanText;
+  $('stageStatusText').textContent = mode === 'preview' ? '預覽中' : cleanText;
   if (['recording', 'paused', 'saving'].includes(mode)) {
     api.updateTray(mode, updateTimer());
   }
 }
+function syncSegmentedType() {
+  const current = $('type').value;
+  for (const button of document.querySelectorAll('.seg-btn')) {
+    button.setAttribute('aria-pressed', String(button.dataset.type === current));
+    button.disabled = active || busy;
+  }
+}
+function syncSummaries() {
+  $('stageFps').textContent = `${$('fps').value} FPS`;
+  const micLabel = $('microphone').selectedOptions[0]?.textContent || '系統預設';
+  const shortMic = micLabel.length > 10 ? '已選裝置' : micLabel;
+  $('deviceSummary').textContent = `${$('fps').value} FPS · ${shortMic}`;
+  $('avatarSummary').textContent = `大小 ${avatar.size}% · ${avatar.zoom.toFixed(1)}×`;
+}
 function controls() {
   for (const id of ['type', 'source', 'refresh', 'systemAudio', 'mic', 'microphone', 'fps', 'camera', 'cameraDevice']) $(id).disabled = active || busy;
+  syncSegmentedType();
+  syncSummaries();
+  $('lockBadge').hidden = !active;
   $('start').disabled = active || busy || !$('source').value;
   $('pause').disabled = !active || busy;
   $('stop').disabled = !active || busy;
@@ -83,6 +105,8 @@ function stopMicTest(status = '') {
     session.context?.close().catch(() => {});
   }
   $('micTestReading').hidden = true;
+  $('micTestFeedback').hidden = true;
+  $('micTestFeedback').removeAttribute('data-loud');
   $('micTestDevice').textContent = status;
   $('micTestDevice').removeAttribute('title');
   $('micTestPanel').hidden = !status;
@@ -129,13 +153,15 @@ async function toggleMicTest() {
       meter.value = peakLevel;
       const loud = peakLevel > meter.high;
       meter.toggleAttribute('data-loud', loud);
-      const text = loud ? '聲音過大' : peakLevel >= meter.low ? '有收到聲音' : '聲音偏低或無聲';
+      feedback.toggleAttribute('data-loud', loud);
+      const text = loud ? '聲音過大' : peakLevel >= meter.low ? '收音正常' : '聲音偏低或無聲';
       if (feedback.textContent !== text) feedback.textContent = text;
     }
     updateLevel();
     const name = track.label || device?.textContent || '系統預設麥克風';
     $('micTestDevice').textContent = name;
     $('micTestDevice').title = name;
+    $('micTestFeedback').hidden = false;
     $('micTestReading').hidden = false;
     session.timer = setInterval(updateLevel, 80);
     void microphones();
@@ -155,6 +181,7 @@ async function cleanup() {
   if (audioContext) { await audioContext.close().catch(() => {}); audioContext = undefined; }
   $('preview').srcObject = null; $('placeholder').hidden = false;
   $('avatarDrag').hidden = true;
+  $('stageRes').hidden = true;
 }
 async function captureVideo(systemAudio) {
   await api.select($('source').value, systemAudio);
@@ -212,6 +239,8 @@ function previewBounds() {
 function updateAvatarHandle() {
   const bounds = previewBounds();
   if (!bounds) return;
+  $('stageRes').textContent = `${bounds.width}×${bounds.height}`;
+  $('stageRes').hidden = false;
   const stage = $('previewStage').getBoundingClientRect();
   const { x, y, radius } = window.cameraLayout(bounds.width, bounds.height, 640, 480, avatar);
   Object.assign($('avatarDrag').style, {
@@ -224,6 +253,7 @@ function updateAvatarSettings() {
   avatar.size = Number($('avatarSize').value); avatar.zoom = Number($('avatarZoom').value);
   avatar.panX = Number($('avatarPanX').value) / 100; avatar.panY = Number($('avatarPanY').value) / 100;
   $('avatarSizeValue').textContent = `${avatar.size}%`; $('avatarZoomValue').textContent = `${avatar.zoom.toFixed(1)}×`;
+  syncSummaries();
   updateAvatarHandle();
 }
 let drag;
@@ -354,7 +384,14 @@ async function finish() {
   } catch (error) { message(`儲存失敗：${error.message}。請查看「影片 / Screen Recorder」內的原始 WebM。`); }
   finally { busy = false; setState('ready', '準備就緒'); controls(); }
 }
-$('type').onchange = async () => { if (previewing) await closePreview(); renderSources(); };
+$('type').onchange = async () => { syncSegmentedType(); if (previewing) await closePreview(); renderSources(); };
+for (const button of document.querySelectorAll('.seg-btn')) {
+  button.onclick = () => {
+    if (active || busy || $('type').value === button.dataset.type) return;
+    $('type').value = button.dataset.type;
+    $('type').dispatchEvent(new Event('change'));
+  };
+}
 $('source').onchange = async () => { if (previewing) await closePreview(); updateThumbnail(); };
 $('refresh').onclick = async () => { if (previewing) await closePreview(); await refresh(); };
 $('systemAudio').onchange = () => remember({ systemAudio: $('systemAudio').checked });
@@ -363,7 +400,7 @@ $('mic').onchange = () => {
   remember({ mic: $('mic').checked });
   controls();
 };
-$('microphone').onchange = () => stopMicTest();
+$('microphone').onchange = () => { stopMicTest(); syncSummaries(); };
 $('micTestToggle').onclick = toggleMicTest;
 window.addEventListener('beforeunload', () => stopMicTest());
 for (const id of ['camera', 'cameraDevice', 'fps']) $(id).onchange = async () => {
@@ -424,14 +461,25 @@ async function initialize() {
   void microphones();
   try {
     const shortcuts = await api.getShortcuts();
-    $('shortcutHint').textContent = shortcuts.map(({ action, keys, registered }) => {
+    const hint = $('shortcutHint');
+    hint.replaceChildren();
+    for (const { action, keys, registered } of shortcuts) {
       const label = action === 'start' ? '開始' : '停止';
-      if (!registered) return `${keys} 無法啟用`;
-      $(action).setAttribute('aria-keyshortcuts', keys.replace('Ctrl', 'Control'));
-      $(action).title = `${label}錄影（${keys}）`;
-      return `${label} ${keys}`;
-    }).join(' · ');
-    $('shortcutHint').hidden = false;
+      const pill = document.createElement('span');
+      pill.className = registered ? 'shortcut-pill' : 'shortcut-pill is-unavailable';
+      if (registered) {
+        $(action).setAttribute('aria-keyshortcuts', keys.replace('Ctrl', 'Control'));
+        $(action).title = `${label}錄影（${keys}）`;
+        const text = document.createTextNode(`${label} `);
+        const kbd = document.createElement('kbd');
+        kbd.textContent = keys;
+        pill.append(text, kbd);
+      } else {
+        pill.textContent = `${keys} 無法啟用`;
+      }
+      hint.append(pill);
+    }
+    hint.hidden = false;
   } catch { /* The recording controls work without shortcuts. */ }
 }
 void initialize();

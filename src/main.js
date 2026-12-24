@@ -78,8 +78,8 @@ function updateTray(current, mode, time) {
 
 app.whenReady().then(() => {
   const preferencesFile = path.join(app.getPath('userData'), 'recording-preferences.json');
-  window = new BrowserWindow({ width: 1100, height: 830, minWidth: 850, minHeight: 680,
-    backgroundColor: '#f5f4ea', title: 'Screen Recorder · 即時 MP4 版', autoHideMenuBar: true,
+  window = new BrowserWindow({ width: 1220, height: 780, minWidth: 880, minHeight: 660,
+    backgroundColor: '#f6f5ee', icon: path.join(__dirname, 'icon.ico'), title: 'Screen Recorder · 即時 MP4 版', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
