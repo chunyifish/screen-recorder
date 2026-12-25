@@ -6,6 +6,8 @@
 
 Windows 本機螢幕錄影程式，即時 MP4 版。
 
+![SOIL Record v0.2.1 介面與操作說明](docs/SOIL-Record-v0.2.1-overview.png)
+
 ## Windows 安裝
 
 到 [GitHub Releases](https://github.com/chunyifish/screen-recorder/releases) 下載 `SOIL-Screen-Recorder-Setup-*-x64.exe`，雙擊安裝後，從開始功能表開啟「SOIL 教學錄影」。此版本適用於 x64 Windows，安裝檔已包含 Electron 和 FFmpeg，可離線安裝至目前使用者帳戶。
