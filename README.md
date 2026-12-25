@@ -12,11 +12,11 @@ Windows 本機螢幕錄影程式，即時 MP4 版。
 
 ### 免安裝版（Portable ZIP）
 
-若不便執行安裝檔，可到 [GitHub Release v0.2.0](https://github.com/chunyifish/screen-recorder/releases/tag/v0.2.0) 下載 `SOIL-Screen-Recorder-Portable-0.2.0-x64.zip`（另有對應的 `.sha256` 校驗檔）。完整解壓縮至本機資料夾後，雙擊資料夾內的 `Screen Recorder.exe` 即可離線使用；請勿直接在壓縮檔內執行，也不可只複製單一 EXE。
+若不便執行安裝檔，可到 [GitHub Release v0.2.1](https://github.com/chunyifish/screen-recorder/releases/tag/v0.2.1) 下載 `SOIL-Screen-Recorder-Portable-0.2.1-x64.zip`（另有對應的 `.sha256` 校驗檔）。完整解壓縮至本機資料夾後，雙擊資料夾內的 `Screen Recorder.exe` 即可離線使用；請勿直接在壓縮檔內執行，也不可只複製單一 EXE。
 
 ## 使用
 
-雙擊 `啟動錄影程式.cmd`，或執行本次更新的 `dist/v0.2.0/win-unpacked/Screen Recorder.exe`。視窗標題為「Screen Recorder · 即時 MP4 版」。新版使用獨立資料夾，避免舊版開啟時占用檔案。
+雙擊 `啟動錄影程式.cmd`，或執行本次更新的 `dist/v0.2.1/win-unpacked/Screen Recorder.exe`。視窗標題為「Screen Recorder · 即時 MP4 版」。新版使用獨立資料夾，避免舊版開啟時占用檔案。
 把整個 `win-unpacked` 資料夾複製到其他 Windows 64 位元電腦即可使用，不可只複製 EXE。
 
 1. 選擇全螢幕或指定視窗，再選擇來源。
@@ -28,6 +28,7 @@ Windows 本機螢幕錄影程式，即時 MP4 版。
    調整好後按「開始錄影」。預覽會切換成正式錄影，使用相同頭像設定並啟用勾選的聲音。錄影期間鎖定調整；全螢幕錄影時可手動最小化本程式。
 4. 底部控制列會顯示錄影狀態、計時和「暫停／繼續錄影」。按「停止並儲存」後等待 MP4 收尾，再選擇儲存位置。同一磁碟上主要是移動已完成的檔案；另存到其他磁碟時仍需複製影片。
    最小化後，將游標移到 Windows 通知區的 SOIL 錄影圖示可查看狀態與計時。按右鍵可暫停、繼續或停止並儲存。若圖示收合，先按工作列的「顯示隱藏的圖示」。
+   完成 MP4 收尾後，底部會出現「開啟檔案位置」與「上傳至 YouTube」按鈕；按「上傳至 YouTube」會同時開啟檔案總管並選取該 MP4、以及瀏覽器的 YouTube Studio 上傳頁面，將檔案拖曳進去即可上傳（本程式不含 OAuth 或背景自動上傳）。
 
 程式開著時，可用 `Ctrl+Alt+F7` 依目前的來源設定開始錄影，或用 `Ctrl+Alt+F8` 停止並儲存。即使程式最小化或正在使用其他視窗，快捷鍵仍可操作。若 Windows 無法註冊某組按鍵，標題列會顯示提示。
 

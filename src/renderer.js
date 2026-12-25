@@ -306,7 +306,7 @@ $('preview').onloadedmetadata = updateAvatarHandle;
 async function start() {
   if (active || busy) return;
   stopMicTest();
-  busy = true; controls(); $('reveal').hidden = true;
+  busy = true; controls(); $('reveal').hidden = true; $('uploadYoutube').hidden = true;
   let begun = false;
   try {
     await cleanup();
@@ -381,6 +381,7 @@ async function finish() {
     else if (result.output) message(`MP4 已儲存：${result.output}`);
     else message(`已取消另存，完成的 MP4 保留於：${result.recovery}`);
     $('reveal').hidden = !lastFile;
+    $('uploadYoutube').hidden = !/\.mp4$/i.test(lastFile || '');
   } catch (error) { message(`儲存失敗：${error.message}。請查看「影片 / Screen Recorder」內的原始 WebM。`); }
   finally { busy = false; setState('ready', '準備就緒'); controls(); }
 }
@@ -413,6 +414,15 @@ $('start').onclick = start;
 $('pause').onclick = pause;
 $('stop').onclick = stop;
 $('reveal').onclick = () => api.showFile(lastFile);
+$('uploadYoutube').onclick = async () => {
+  if (!lastFile || !/\.mp4$/i.test(lastFile)) return;
+  try {
+    await api.openYouTubeUpload(lastFile);
+    message('已開啟 YouTube 上傳頁面與檔案資料夾，請將 MP4 拖曳至瀏覽器上傳。');
+  } catch (error) {
+    message(`無法開啟 YouTube 上傳頁面：${error.message}`);
+  }
+};
 api.onRecordingCommand(async command => {
   if (busy) return;
   if (command === 'start' && !active) {

@@ -168,6 +168,12 @@ app.whenReady().then(() => {
     finally { recording = undefined; releaseBlocker(); }
   });
   handle('show-file', file => { if (typeof file === 'string') shell.showItemInFolder(file); });
+  handle('open-youtube-upload', async file => {
+    if (typeof file === 'string' && path.isAbsolute(file) && /\.mp4$/i.test(file)) {
+      shell.showItemInFolder(file);
+    }
+    await shell.openExternal('https://www.youtube.com/upload');
+  });
   window.on('close', event => {
     if (recording) { event.preventDefault(); dialog.showMessageBox(window, { type: 'info', message: '請先停止錄影並完成儲存，再關閉程式。' }); }
   });

@@ -475,6 +475,7 @@ fieldset button { font-size: 12px; padding: 6px 11px; }
 .recording-status, .actions { display: flex; align-items: center; gap: 12px; }
 .recording-status { white-space: nowrap; }
 .actions { gap: 8px; }
+.actions button { white-space: nowrap; }
 #timer {
   font-size: 18px;
   font-weight: 700;
@@ -491,6 +492,19 @@ fieldset button { font-size: 12px; padding: 6px 11px; }
   font-weight: 600;
   padding: 9px 18px;
   border-radius: 10px;
+}
+.yt-studio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--terracotta);
+  border-color: #dfbbb5;
+  background: var(--terracotta-bg);
+  font-weight: 500;
+}
+.yt-studio-btn:hover:enabled {
+  background: #f3ddd8;
+  border-color: #d29d94;
 }
 .primary {
   background: var(--primary);

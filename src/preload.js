@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('recorderAPI', {
   chunk: bytes => ipcRenderer.invoke('chunk', bytes),
   finish: () => ipcRenderer.invoke('finish'),
   showFile: file => ipcRenderer.invoke('show-file', file),
+  openYouTubeUpload: file => ipcRenderer.invoke('open-youtube-upload', file),
   getShortcuts: () => ipcRenderer.invoke('get-shortcuts'),
   focusRecorder: () => ipcRenderer.invoke('focus-recorder'),
   getPreferences: () => ipcRenderer.invoke('get-preferences'),
